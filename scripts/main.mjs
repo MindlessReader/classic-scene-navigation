@@ -56,7 +56,7 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
   /** The running slide animation, if any. */
   #sliding = null;
 
-  /** Keeps the bar's width fitted between the scene controls and the sidebar. */
+  /** Keeps the bar fitted between the scene controls and the sidebar, and the space below it reserved. */
   #resizeObserver = null;
 
   /* -------------------------------------------- */
@@ -192,11 +192,13 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     nav.dataset.tooltipDirection = "CENTER";
 
     // Stretch the bar to the sidebar's left edge, like v12's #ui-top. #ui-right resizes whenever the sidebar is
-    // rendered, expanded or collapsed; the body's style changes when the UI scale changes.
-    const fit = () => this.#fitWidth();
+    // rendered, expanded or collapsed; the bar itself resizes when it wraps, re-renders or slides; the body's style
+    // changes when the UI scale changes.
+    const fit = () => this.#fit();
     this.#resizeObserver = new ResizeObserver(fit);
     const right = document.getElementById("ui-right");
     if ( right ) this.#resizeObserver.observe(right);
+    this.#resizeObserver.observe(nav);
     new MutationObserver(fit).observe(document.body, {attributes: true, attributeFilter: ["style"]});
     window.addEventListener("resize", fit);
   }
@@ -208,7 +210,7 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
    * @override
    */
   async _onRender(_context, _options) {
-    this.#fitWidth();
+    this.#fit();
 
     // v12 Application#_canDragStart and #_canDragDrop: GM only
     if ( !game.user.isGM ) return;
@@ -223,8 +225,12 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
 
   /* -------------------------------------------- */
 
-  /** Set the bar's width so it spans from the scene controls to the sidebar. */
-  #fitWidth() {
+  /**
+   * Set the bar's width so it spans from the scene controls to the sidebar, then reserve the space it covers at the
+   * top of #ui-top. In v12 the bar was #ui-top's first child, so what other modules put there (Party Resources'
+   * status bar, for one) flowed below it; here it overlays #ui-top from the left column instead.
+   */
+  #fit() {
     const nav = this.element;
     if ( !nav?.isConnected ) return;
     const scale = Number(getComputedStyle(document.body).getPropertyValue("--ui-scale")) || 1;
@@ -233,6 +239,11 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
       : window.innerWidth;
     const width = ((edge - nav.getBoundingClientRect().left) / scale) - SIDEBAR_GAP;
     nav.style.width = `${Math.max(Math.floor(width), 200)}px`;
+
+    const top = document.getElementById("ui-top");
+    if ( !top ) return;
+    const offset = (nav.getBoundingClientRect().bottom - top.getBoundingClientRect().top) / scale;
+    top.style.setProperty("--classic-scene-nav-offset", `${Math.max(Math.ceil(offset), 0)}px`);
   }
 
   /* -------------------------------------------- */

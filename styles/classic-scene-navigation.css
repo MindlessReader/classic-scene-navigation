@@ -9,6 +9,11 @@
   z-index: calc(var(--z-index-app) + 1);
 }
 
+/* Content that other modules put at the top of #ui-top goes below the bar, as it did when v12's bar was inside it */
+#ui-middle #ui-top {
+  padding-top: var(--classic-scene-nav-offset, 0px);
+}
+
 #navigation {
   --fa-width: auto; /* Font Awesome 7 gives icons a fixed width; Font Awesome 6 (v12) did not */
   flex: none;
