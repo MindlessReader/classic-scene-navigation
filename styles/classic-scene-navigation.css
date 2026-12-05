@@ -10,9 +10,12 @@
 }
 
 /* Below what other modules prepend to #ui-top, with the scene controls kept level with the bar */
-#ui-left #navigation,
-#ui-left #scene-controls {
+#ui-left #navigation {
   margin-top: var(--classic-scene-nav-offset, 0px);
+}
+
+#ui-left #scene-controls {
+  margin-top: var(--classic-scene-nav-controls-offset, 0px);
 }
 
 #navigation {

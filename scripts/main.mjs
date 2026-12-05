@@ -245,8 +245,15 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     const width = ((edge - nav.getBoundingClientRect().left) / scale) - SIDEBAR_GAP;
     nav.style.width = `${Math.max(Math.floor(width), 200)}px`;
 
-    document.getElementById("ui-left")?.style.setProperty("--classic-scene-nav-offset",
-      `${this.#prependedHeight(scale)}px`);
+    // The scene controls are padded so their buttons' outlines aren't clipped; take that off so the buttons
+    // themselves line up with the tabs.
+    const left = document.getElementById("ui-left");
+    if ( !left ) return;
+    const offset = this.#prependedHeight(scale);
+    const controls = document.getElementById("scene-controls");
+    const padding = controls ? parseFloat(getComputedStyle(controls).paddingTop) || 0 : 0;
+    left.style.setProperty("--classic-scene-nav-offset", `${offset}px`);
+    left.style.setProperty("--classic-scene-nav-controls-offset", `${offset - padding}px`);
   }
 
   /* -------------------------------------------- */
