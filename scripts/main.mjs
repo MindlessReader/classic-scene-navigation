@@ -56,7 +56,7 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
   /** The running slide animation, if any. */
   #sliding = null;
 
-  /** Keeps the bar fitted between the scene controls and the sidebar, and the space below it reserved. */
+  /** Keeps the bar fitted between the scene controls and the sidebar, and below what other modules prepend to #ui-top. */
   #resizeObserver = null;
 
   /* -------------------------------------------- */
@@ -192,14 +192,15 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     nav.dataset.tooltipDirection = "CENTER";
 
     // Stretch the bar to the sidebar's left edge, like v12's #ui-top. #ui-right resizes whenever the sidebar is
-    // rendered, expanded or collapsed; the bar itself resizes when it wraps, re-renders or slides; the body's style
-    // changes when the UI scale changes.
+    // rendered, expanded or collapsed; the body's style changes when the UI scale changes; #ui-top's contents change
+    // when another module adds, re-renders or removes something there.
     const fit = () => this.#fit();
     this.#resizeObserver = new ResizeObserver(fit);
     const right = document.getElementById("ui-right");
     if ( right ) this.#resizeObserver.observe(right);
-    this.#resizeObserver.observe(nav);
     new MutationObserver(fit).observe(document.body, {attributes: true, attributeFilter: ["style"]});
+    const top = document.getElementById("ui-top");
+    if ( top ) new MutationObserver(fit).observe(top, {childList: true, subtree: true, attributes: true});
     window.addEventListener("resize", fit);
   }
 
@@ -226,9 +227,9 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
   /* -------------------------------------------- */
 
   /**
-   * Set the bar's width so it spans from the scene controls to the sidebar, then reserve the space it covers at the
-   * top of #ui-top. In v12 the bar was #ui-top's first child, so what other modules put there (Party Resources'
-   * status bar, for one) flowed below it; here it overlays #ui-top from the left column instead.
+   * Set the bar's width so it spans from the scene controls to the sidebar, and move it down below anything other
+   * modules prepended to #ui-top. In v12 the bar was in #ui-top, so what they prepended there (Party Resources'
+   * status bar, for one) sat above it; here the bar is in the left column and would cover it instead.
    */
   #fit() {
     const nav = this.element;
@@ -240,10 +241,27 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     const width = ((edge - nav.getBoundingClientRect().left) / scale) - SIDEBAR_GAP;
     nav.style.width = `${Math.max(Math.floor(width), 200)}px`;
 
-    const top = document.getElementById("ui-top");
-    if ( !top ) return;
-    const offset = (nav.getBoundingClientRect().bottom - top.getBoundingClientRect().top) / scale;
-    top.style.setProperty("--classic-scene-nav-offset", `${Math.max(Math.ceil(offset), 0)}px`);
+    nav.style.marginTop = `${this.#prependedHeight(scale)}px`;
+  }
+
+  /* -------------------------------------------- */
+
+  /**
+   * How far down the elements prepended to #ui-top reach, measured from the top of the bar's column. Core's only
+   * element there is #loading, so whatever comes before it was prepended.
+   * @param {number} scale    The UI scale
+   * @returns {number}        Unscaled pixels
+   */
+  #prependedHeight(scale) {
+    const column = this.element.parentElement;
+    const loading = document.getElementById("loading");
+    if ( !column || (loading?.parentElement?.id !== "ui-top") ) return 0;
+    let bottom = column.getBoundingClientRect().top;
+    for ( let el = loading.previousElementSibling; el; el = el.previousElementSibling ) {
+      const rect = el.getBoundingClientRect();
+      if ( rect.height ) bottom = Math.max(bottom, rect.bottom + parseFloat(getComputedStyle(el).marginBottom) * scale);
+    }
+    return Math.ceil((bottom - column.getBoundingClientRect().top) / scale);
   }
 
   /* -------------------------------------------- */
