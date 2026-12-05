@@ -1,0 +1,9 @@
+{
+    "CLASSIC_SCENE_NAV": {
+        "NavLabel": "Canvas Scene Navigation",
+        "Configure": "Configure",
+        "Preload": "Preload Scene",
+        "ToggleNav": "Toggle Navigation",
+        "MonksConflict": "Classic Scene Navigation and Monk's Scene Navigation both replace the scene navigation bar. Disable one of them."
+    }
+}
