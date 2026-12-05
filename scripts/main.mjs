@@ -229,7 +229,8 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
   /**
    * Set the bar's width so it spans from the scene controls to the sidebar, and move it down below anything other
    * modules prepended to #ui-top. In v12 the bar was in #ui-top, so what they prepended there (Party Resources'
-   * status bar, for one) sat above it; here the bar is in the left column and would cover it instead.
+   * status bar, for one) sat above it; here the bar is in the left column and would cover it instead. The scene
+   * controls move down with it so the two still line up (see the stylesheet).
    */
   #fit() {
     const nav = this.element;
@@ -241,7 +242,8 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     const width = ((edge - nav.getBoundingClientRect().left) / scale) - SIDEBAR_GAP;
     nav.style.width = `${Math.max(Math.floor(width), 200)}px`;
 
-    nav.style.marginTop = `${this.#prependedHeight(scale)}px`;
+    document.getElementById("ui-left")?.style.setProperty("--classic-scene-nav-offset",
+      `${this.#prependedHeight(scale)}px`);
   }
 
   /* -------------------------------------------- */
