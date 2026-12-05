@@ -24,6 +24,9 @@ const UPDATE_KEYS = ["name", "ownership", "active", "navigation", "navName", "na
 /** Space left between the bar and the sidebar, in unscaled pixels. */
 const SIDEBAR_GAP = 16;
 
+/** Space left between the bar and what other modules prepend to #ui-top, in unscaled pixels. */
+const TOP_GAP = 8;
+
 /** jQuery's default "swing" easing, used by v12's slideUp/slideDown. */
 const SWING = "cubic-bezier(0.37, 0, 0.63, 1)";
 
@@ -249,8 +252,8 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
   /* -------------------------------------------- */
 
   /**
-   * How far down the elements prepended to #ui-top reach, measured from the top of the bar's column. Core's only
-   * element there is #loading, so whatever comes before it was prepended.
+   * How far down the elements prepended to #ui-top reach, plus TOP_GAP, measured from the top of the bar's column.
+   * Core's only element there is #loading, so whatever comes before it was prepended.
    * @param {number} scale    The UI scale
    * @returns {number}        Unscaled pixels
    */
@@ -258,12 +261,14 @@ class ClassicSceneNavigation extends foundry.applications.ui.SceneNavigation {
     const column = this.element.parentElement;
     const loading = document.getElementById("loading");
     if ( !column || (loading?.parentElement?.id !== "ui-top") ) return 0;
-    let bottom = column.getBoundingClientRect().top;
+    let bottom = -Infinity;
     for ( let el = loading.previousElementSibling; el; el = el.previousElementSibling ) {
       const rect = el.getBoundingClientRect();
       if ( rect.height ) bottom = Math.max(bottom, rect.bottom + parseFloat(getComputedStyle(el).marginBottom) * scale);
     }
-    return Math.ceil((bottom - column.getBoundingClientRect().top) / scale);
+    if ( bottom === -Infinity ) return 0;
+    const offset = ((bottom - column.getBoundingClientRect().top) / scale) + TOP_GAP;
+    return Math.max(Math.ceil(offset), 0);
   }
 
   /* -------------------------------------------- */
